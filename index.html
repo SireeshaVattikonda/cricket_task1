@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Cricket App</title>
+  <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+
+  <style>
+    body {
+      font-family: Arial;
+      background: #eef2f5;
+      text-align: center;
+      margin: 0;
+    }
+
+    h2 {
+      margin-top: 20px;
+    }
+
+    .box {
+      background: white;
+      width: 360px;
+      margin: 20px auto;
+      padding: 15px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+
+    input {
+      width: 75%;
+      padding: 6px;
+      margin-top: 5px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      background: #2d89ef;
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      margin: 4px;
+    }
+
+    #hit { background: #28a745; }
+    #his { background: #0000cc; }
+    #tossbtn { background: #ff9800; }
+
+    #newMatch {
+      background: #007bff;
+      color: white;
+      padding: 6px 12px;
+      margin-bottom: 20px;
+    }
+
+    #score {
+      background: #f7f7f7;
+      padding: 6px;
+      border: 1px solid #ddd;
+      margin-bottom: 6px;
+    }
+
+    #bat {
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+
+    #ballresult {
+      margin: 6px 0;
+      min-height: 20px;
+    }
+
+    #ballresult span {
+      display: inline-block;
+      border: 1px solid #333;
+      padding: 4px 8px;
+      margin: 2px;
+      background: #f4f4f4;
+    }
+
+    #historyData {
+      text-align: left;
+      font-size: 14px;
+    }
+  </style>
+</head>
+
+<body>
+
+<h2>Cricket Scoring App</h2>
+
+<div class="box" id="setup">
+  Team 1<br>
+  <input id="t1"><br><br>
+
+  Team 2<br>
+  <input id="t2"><br><br>
+
+  Overs<br>
+  <input id="ov"><br><br>
+
+  <button id="start">Start Match</button>
+</div>
+
+<div id="board" style="display:none;">
+  <div class="box">
+    <h3 id="teams"></h3>
+    <div id="tossmsg">Click Toss to start</div><br>
+    <button id="tossbtn">Toss</button>
+
+    <div id="game" style="display:none;">
+      <p id="bat"></p>
+      <p id="score"></p>
+      <div id="ballresult"></div>
+
+      <button id="hit">HIT</button>
+      <button id="his">History</button>
+    </div>
+  </div>
+</div>
+
+<div class="box" id="history" style="display:none;">
+  <h3>Match History</h3>
+  <div id="historyData"></div>
+</div>
+
+<button id="newMatch" style="display:none;">Add Match</button>
+
+<script>
+class Match {
+  constructor(team1, team2, overs) {
+    this.team1 = team1;
+    this.team2 = team2;
+    this.overs = overs;
+    this.maxBalls = overs * 6;
+
+    this.team1Runs = 0;
+    this.team1Wickets = 0;
+    this.team1Balls = 0;
+
+    this.team2Runs = 0;
+    this.team2Wickets = 0;
+    this.team2Balls = 0;
+
+    this.team1History = [];
+    this.team2History = [];
+
+    this.innings = 1;
+    this.matchEnded = false;
+    this.batting = "";
+  }
+
+  toss() {
+    if (Math.random() < 0.5) this.batting = this.team1;
+    else this.batting = this.team2;
+    return this.batting;
+  }
+
+  hit() {
+    if (this.matchEnded) return;
+
+    let arr = [0, 1, 2, 3, 4, 6, "W"];
+    let x = arr[Math.floor(Math.random() * arr.length)];
+
+    $("#ballresult").append("<span>" + x + "</span>");
+
+    if (this.innings == 1) {
+      if (this.batting == this.team1) {
+        if (x == "W") this.team1Wickets++;
+        else this.team1Runs += x;
+
+        this.team1Balls++;
+        this.team1History.push(x);
+
+        $("#score").text("Runs: " + this.team1Runs + " | Wickets: " + this.team1Wickets);
+
+        if (this.team1Balls == this.maxBalls) {
+          this.innings = 2;
+          this.batting = this.team2;
+          $("#bat").text("Target: " + (this.team1Runs + 1) + " | Batting: " + this.team2);
+          $("#ballresult").text("");
+        }
+      } else {
+        if (x == "W") this.team2Wickets++;
+        else this.team2Runs += x;
+
+        this.team2Balls++;
+        this.team2History.push(x);
+
+        $("#score").text("Runs: " + this.team2Runs + " | Wickets: " + this.team2Wickets);
+
+        if (this.team2Balls == this.maxBalls) {
+          this.innings = 2;
+          this.batting = this.team1;
+          $("#bat").text("Target: " + (this.team2Runs + 1) + " | Batting: " + this.team1);
+          $("#ballresult").text("");
+        }
+      }
+    } else {
+      if (this.batting == this.team1) {
+        if (x == "W") this.team1Wickets++;
+        else this.team1Runs += x;
+
+        this.team1Balls++;
+        this.team1History.push(x);
+
+        $("#score").text("Runs: " + this.team1Runs + " | Wickets: " + this.team1Wickets);
+
+        if (this.team1Runs >= this.team2Runs + 1 || this.team1Balls == this.maxBalls) {
+          endMatch(this);
+        }
+      } else {
+        if (x == "W") this.team2Wickets++;
+        else this.team2Runs += x;
+
+        this.team2Balls++;
+        this.team2History.push(x);
+
+        $("#score").text("Runs: " + this.team2Runs + " | Wickets: " + this.team2Wickets);
+
+        if (this.team2Runs >= this.team1Runs + 1 || this.team2Balls == this.maxBalls) {
+          endMatch(this);
+        }
+      }
+    }
+  }
+}
+
+let match;
+let historyList = [];
+
+function endMatch(m) {
+  m.matchEnded = true;
+
+  let result;
+  if (m.team1Runs > m.team2Runs) result = m.team1 + " won the match";
+  else if (m.team2Runs > m.team1Runs) result = m.team2 + " won the match";
+  else result = "Match Draw";
+
+  $("#bat").text(result);
+
+  let firstInningsHistory = "";
+  for (let i = 0; i < m.team1History.length; i++) {
+    firstInningsHistory += m.team1History[i] + " ";
+  }
+
+  let secondInningsHistory = "";
+  for (let i = 0; i < m.team2History.length; i++) {
+    secondInningsHistory += m.team2History[i] + " ";
+  }
+
+  let historyText =
+    m.team1 + " vs " + m.team2 + "<br><br>" +
+    m.team1 + " (1st Innings): " + m.team1Runs + "<br>" +
+    m.team2 + " (2nd Innings): " + m.team2Runs + "<br><br>" +
+    firstInningsHistory + " | Second Innings | " +
+    secondInningsHistory + "<br><br>" +
+    "<b>" + result + "</b>";
+
+  historyList.push(historyText);
+  $("#historyData").append(historyText + "<hr>");
+}
+
+$("#start").click(function () {
+  match = new Match($("#t1").val(), $("#t2").val(), $("#ov").val());
+
+  $("#setup").hide();
+  $("#board").show();
+
+  $("#teams").text(match.team1 + " vs " + match.team2);
+  $("#tossbtn").show();
+  $("#game").hide();
+  $("#tossmsg").text("Click Toss to start");
+});
+
+$("#tossbtn").click(function () {
+  let winner = match.toss();
+  $("#tossmsg").text("Toss winner: " + winner);
+  $("#bat").text("Batting: " + winner);
+  $("#score").text("Runs: 0 | Wickets: 0");
+  $("#ballresult").text("");
+  $("#game").show();
+  $("#tossbtn").hide();
+});
+
+$("#hit").click(function () {
+  match.hit();
+});
+
+$("#his").click(function () {
+  $("#board").hide();
+  $("#history").show();
+  $("#newMatch").show();
+});
+
+$("#newMatch").click(function () {
+  $("#history").hide();
+  $("#setup").show();
+  $("#newMatch").hide();
+
+  $("#t1").val("");
+  $("#t2").val("");
+  $("#ov").val("");
+});
+</script>
+
+</body>
+</html>
